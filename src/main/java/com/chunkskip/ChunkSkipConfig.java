@@ -32,9 +32,9 @@ public final class ChunkSkipConfig {
             .defineInRange("minViewDistance", 4, 2, 32);
 
     public static final ModConfigSpec.IntValue SKIP_VIEW_DISTANCE = BUILDER
-            .comment("硬跳过时保留的安全半径（区块，2-32）。2 表示以玩家所在区块为中心的 5x5 区块。不会超过 minViewDistance。",
-                    "Safety radius (chunks, 2-32) kept while hard-skipping. 2 means a 5x5-chunk square around the player. Never exceeds minViewDistance.")
-            .defineInRange("skipViewDistance", 2, 2, 32);
+            .comment("硬跳过时保留的安全半径（区块，0-32）。0 = 完全跳过，不保留任何玩家视距区块（默认；玩家所在区块也可能不加载，请谨慎）。1 表示 3x3，2 表示 5x5。不会超过 minViewDistance。",
+                    "Safety radius (chunks, 0-32) kept while hard-skipping. 0 = complete skip, no player-view chunks kept (default; even the player's own chunk may not load). 1 = 3x3, 2 = 5x5. Never exceeds minViewDistance.")
+            .defineInRange("skipViewDistance", 0, 0, 32);
 
     public static final ModConfigSpec.BooleanValue DEBUG_LOGGING = BUILDER
             .comment("在日志中输出速度/模式/视距变化，便于排查问题。默认关闭。",
@@ -57,7 +57,7 @@ public final class ChunkSkipConfig {
                 skip = start < Double.MAX_VALUE ? Math.nextUp(start) : Double.MAX_VALUE;
             }
             int minView = clamp(MIN_VIEW_DISTANCE.get(), 2, 32);
-            int skipView = clamp(SKIP_VIEW_DISTANCE.get(), 2, minView);
+            int skipView = clamp(SKIP_VIEW_DISTANCE.get(), 0, minView);
             return new Settings(
                     ENABLED.get(),
                     start,
@@ -83,6 +83,6 @@ public final class ChunkSkipConfig {
             int skipViewDistance,
             boolean debugLogging
     ) {
-        public static final Settings DEFAULTS = new Settings(true, 280.0D, 600.0D, 4, 2, false);
+        public static final Settings DEFAULTS = new Settings(true, 280.0D, 600.0D, 4, 0, false);
     }
 }

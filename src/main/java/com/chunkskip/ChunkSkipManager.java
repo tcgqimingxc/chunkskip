@@ -93,10 +93,11 @@ public final class ChunkSkipManager {
             return vanillaViewDistance;
         }
         int throttled = state.effectiveViewDistance;
-        if (throttled < 2) {
+        if (throttled < 0) {
             return vanillaViewDistance;
         }
-        return Math.max(2, Math.min(vanillaViewDistance, throttled));
+        // 0 表示硬跳过时不向客户端保留任何视距区块（原版 ChunkTrackingView 支持 viewDistance=0，会得到空视图）。
+        return Math.max(0, Math.min(vanillaViewDistance, throttled));
     }
 
     /** DistanceManagerMixin 调用：该玩家当前是否应被隐藏原版玩家视距来源。 */
@@ -239,7 +240,8 @@ public final class ChunkSkipManager {
         int radius = -1;
         if (nextMode != Mode.NORMAL) {
             radius = targetRadius(state.speed, requestedViewDistance, nextMode, settings);
-            radius = clamp(radius, 2, serverViewDistance);
+            // 硬跳过允许半径为 0（完全跳过）；普通降速阶段仍至少保留 2 个区块。
+            radius = clamp(radius, nextMode == Mode.SKIPPING ? 0 : 2, serverViewDistance);
         }
 
         if (previousMode == Mode.NORMAL && nextMode != Mode.NORMAL) {
@@ -377,7 +379,7 @@ public final class ChunkSkipManager {
     /**
      * 计算当前应加载/发送的区块半径。
      * THROTTLED：从客户端请求视距线性降到 minViewDistance；
-     * SKIPPING：直接降到 skipViewDistance。
+     * SKIPPING：直接降到 skipViewDistance（默认 0，即完全跳过玩家视距加载）。
      */
     private static int targetRadius(double speed, int requestedViewDistance, Mode mode, ChunkSkipConfig.Settings settings) {
         if (mode == Mode.SKIPPING) {
@@ -460,9 +462,12 @@ public final class ChunkSkipManager {
         }
 
         LongSet desired = new LongOpenHashSet();
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                desired.add(ChunkPos.asLong(center.x + dx, center.z + dz));
+        // radius == 0：不保留任何安全区票据，完全依赖原版强加载/其他票据。
+        if (radius > 0) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    desired.add(ChunkPos.asLong(center.x + dx, center.z + dz));
+                }
             }
         }
 

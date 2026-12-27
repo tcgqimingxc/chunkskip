@@ -18,9 +18,9 @@
 | --- | --- |
 | `speed <= startSpeed`（默认 280 格/秒；按 1 格=1 米即 280 m/s = 1008 km/h） | 完全原版行为 |
 | `startSpeed < speed < skipSpeed` | 视距从客户端请求值线性降到 `minViewDistance`（默认 4 个区块半径）；服务端也只保留该半径的玩家加载票据 |
-| `speed >= skipSpeed`（默认 600 格/秒；即 600 m/s = 2160 km/h） | 硬跳过：只保留 `skipViewDistance`（默认 2，即 5×5 区块）的安全区，不再加载之外的玩家视距区块 |
+| `speed >= skipSpeed`（默认 600 格/秒；即 600 m/s = 2160 km/h） | 硬跳过：默认 `skipViewDistance = 0`，**完全跳过**，不保留安全半径；客户端也不再接收玩家视距区块。可调大以保留 3×3（1）或 5×5（2）等安全区 |
 
-实现上只替换**原版玩家视距来源**：被限速的玩家暂时从 `PlayerTicketTracker` 的来源集合中隐藏，改用本模组的 `chunkskip_keepalive` 票据（等级 31）维持小范围安全区，并保留原版 ticking 票据。速度降低后自动恢复原版视距。
+实现上只替换**原版玩家视距来源**：被限速的玩家暂时从 `PlayerTicketTracker` 的来源集合中隐藏，普通降速阶段改用本模组的 `chunkskip_keepalive` 票据（等级 31）维持小范围安全区，并保留原版 ticking 票据；硬跳过且 `skipViewDistance = 0` 时不添加任何 KEEPALIVE 票据，也不向客户端保留任何视距区块。速度降低后自动恢复原版视距。
 
 ## 强加载区块
 
@@ -53,6 +53,7 @@
 - **C2ME**：C2ME 的 Mixin 主要重写区块调度/票据传播；本模组只注入 `ChunkMap#getPlayerViewDistance` 与 `DistanceManager#addPlayer/removePlayer`，并走标准 `addTicket/removeTicket`。已对照 C2ME 0.4.0-alpha 的 Mixin 目标类做过冲突面分析，但**未做联合实机运行验证**。
 - **Create Aeronautics / Sable**：速度采样会读取根载具位移；强加载票据和载具自身票据不会被移除。注意：硬跳过时玩家周围超出安全区的区块会卸载，视觉上会出现区块未加载景象，这是高速跳过加载的预期效果。
 - **多人**：每个玩家独立计算；如果同一区块站着未限速玩家，该区块仍由原版来源加载（无法在不影响该玩家的前提下单独卸载）。
+- **完全跳过的代价**：默认 `skipViewDistance = 0` 时，硬跳过阶段连玩家所在区块的玩家视距票据也不会保留，区块可能未加载，玩家可能落入虚空/出现客户端地形消失；强加载区块仍会正常加载。如只想大幅降载而不想冒险，建议把 `skipViewDistance` 设为 `2`。
 
 ## 已知限制与验证状态
 
