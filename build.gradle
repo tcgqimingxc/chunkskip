@@ -1,0 +1,60 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        client {
+            client()
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    archiveVersion.set('')
+    manifest {
+        attributes([
+                'Specification-Title'    : mod_name,
+                'Specification-Vendor'   : mod_authors,
+                'Specification-Version'  : '1',
+                'Implementation-Title'   : mod_name,
+                'Implementation-Version' : mod_version,
+                'Implementation-Vendor'  : mod_authors
+        ])
+    }
+}
+
+// The dev-run legacy classpath includes Linux-only Netty epoll natives that are not cached
+// and are not used on Windows. Excluding them lets `runServer` work offline.
+configurations.configureEach {
+    if (name == 'serverLegacyClasspath' || name == 'clientLegacyClasspath') {
+        exclude group: 'io.netty', module: 'netty-transport-native-epoll'
+    }
+}
+

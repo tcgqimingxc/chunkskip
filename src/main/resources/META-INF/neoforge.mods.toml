@@ -1,0 +1,28 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "chunkskip"
+version = "1.0.0"
+displayName = "Chunk Skip"
+authors = "tcgqimingxc"
+logoFile = "icon.png"
+description = '''Speed-adaptive chunk loading throttle for NeoForge 1.21.1. Reduces player-driven chunk loading as horizontal speed rises and keeps only a small safety ring at high speed. Never removes forced-chunk tickets (/forceload, NeoForge TicketController, or other mods).'''
+
+[[mixins]]
+config = "chunkskip.mixins.json"
+
+[[dependencies.chunkskip]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.chunkskip]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"
